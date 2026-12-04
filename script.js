@@ -287,3 +287,153 @@ themeToggle.addEventListener("click", () => {
   updateThemeButton();
 });
 
+
+// ==========================================
+// ANIMACIONES — PÁGINA DE PLANTILLAS
+// ==========================================
+
+const templatesPage = document.querySelector(".templates-page");
+
+if (templatesPage) {
+
+  // Elementos que aparecen al entrar en pantalla
+  const revealElements = [
+    ".templates-hero-top",
+    ".templates-hero-kicker",
+    ".templates-hero h1",
+    ".templates-intro",
+    ".templates-hero-bottom",
+    ".templates-section-heading",
+    ".template-card",
+    ".templates-contact-content",
+    ".templates-back"
+  ];
+
+  const elementsToReveal = templatesPage.querySelectorAll(
+    revealElements.join(", ")
+  );
+
+  // Preparar las animaciones
+  elementsToReveal.forEach((element, index) => {
+    element.classList.add("reveal");
+
+    if (element.classList.contains("template-card")) {
+      const cardIndex = [...element.parentElement.children].indexOf(element);
+      element.style.setProperty("--reveal-delay", `${cardIndex * 100}ms`);
+    }
+  });
+
+  // Activar animaciones cuando los elementos aparecen en pantalla
+  const revealObserver = new IntersectionObserver((entries, observer) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add("is-visible");
+        observer.unobserve(entry.target);
+      }
+    });
+  }, {
+    threshold: 0.12,
+    rootMargin: "0px 0px -35px 0px"
+  });
+
+  elementsToReveal.forEach(element => {
+    revealObserver.observe(element);
+  });
+
+}
+// ==========================================
+// CARRUSEL DE PROYECTOS — ARRASTRAR Y DESLIZAR
+// ==========================================
+
+const draggableCarousel = document.querySelector(".carousel");
+const draggableTrack = document.querySelector(".carousel-track");
+
+if (draggableCarousel && draggableTrack) {
+  let isDragging = false;
+  let startX = 0;
+  let currentX = 0;
+  let hasMoved = false;
+  let suppressClick = false;
+
+  const animationDuration = 42;
+
+  draggableCarousel.addEventListener("pointerdown", (e) => {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+
+    const transform = getComputedStyle(draggableTrack).transform;
+
+    currentX = transform === "none"
+      ? 0
+      : new DOMMatrixReadOnly(transform).m41;
+
+    startX = e.clientX;
+    hasMoved = false;
+    isDragging = true;
+
+    draggableTrack.style.animation = "none";
+    draggableTrack.style.transform = `translateX(${currentX}px)`;
+
+    draggableCarousel.classList.add("is-dragging");
+    draggableCarousel.setPointerCapture(e.pointerId);
+  });
+
+  draggableCarousel.addEventListener("pointermove", (e) => {
+    if (!isDragging) return;
+
+    const distance = e.clientX - startX;
+
+    if (Math.abs(distance) > 5) {
+      hasMoved = true;
+    }
+
+    if (hasMoved) {
+      currentX = currentX + distance;
+      startX = e.clientX;
+
+      draggableTrack.style.transform = `translateX(${currentX}px)`;
+    }
+  });
+
+  function stopDragging() {
+    if (!isDragging) return;
+
+    isDragging = false;
+    draggableCarousel.classList.remove("is-dragging");
+
+    if (hasMoved) {
+      suppressClick = true;
+
+      const loopDistance = draggableTrack.scrollWidth / 2;
+
+      currentX = ((currentX % loopDistance) - loopDistance) % loopDistance;
+
+      const progress = Math.abs(currentX) / loopDistance;
+      const delay = -(progress * animationDuration);
+
+      draggableTrack.style.animation = "none";
+      draggableTrack.style.transform = "";
+
+      void draggableTrack.offsetWidth;
+
+      draggableTrack.style.animation =
+        `carousel-scroll ${animationDuration}s linear infinite`;
+
+      draggableTrack.style.animationDelay = `${delay}s`;
+    } else {
+      draggableTrack.style.transform = "";
+      draggableTrack.style.animation =
+        `carousel-scroll ${animationDuration}s linear infinite`;
+    }
+  }
+
+  draggableCarousel.addEventListener("pointerup", stopDragging);
+  draggableCarousel.addEventListener("pointercancel", stopDragging);
+
+  draggableCarousel.addEventListener("click", (e) => {
+    if (suppressClick) {
+      e.preventDefault();
+      e.stopPropagation();
+      suppressClick = false;
+    }
+  }, true);
+}
